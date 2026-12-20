@@ -36,9 +36,11 @@ def run_crew(ai, task: str, now=lambda: time.time() * 1000) -> dict:
     ask = lambda system, user, mx: text(ai(MODEL, {"messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "max_tokens": mx}))
     log("user", "planner", task)
     plan = parse_json(ask(AGENTS["planner"], task, 200), None)
-    if not isinstance(plan, list) or not plan:
+    # Keep only non-blank string questions; fall back to the task if none survive,
+    # so a planner reply like [1, 2] or ["", " "] never leaves the writer with no notes.
+    plan = [q.strip() for q in plan if isinstance(q, str) and q.strip()][:3] if isinstance(plan, list) else []
+    if not plan:
         plan = [task]
-    plan = [q for q in plan if isinstance(q, str)][:3]
     log("planner", "researcher", plan)
     notes = [ask(AGENTS["researcher"], q, 300) for q in plan]
     for i, n in enumerate(notes):

@@ -76,3 +76,13 @@ def test_handoff_timings_non_decreasing():
 def test_parse_json_and_cap():
     assert parse_json("nope", "fb") == "fb" and parse_json('x {"a":1} y') == {"a": 1}
     assert cap("hi") and not cap("   ") and not cap("x" * 501) and not cap(5)
+
+
+def test_non_string_or_blank_plan_falls_back():
+    for reply in ("[1, 2, 3]", '["", "  "]', '[{"q": "Q1?"}]'):
+        r = run_crew(env(reply), "Explain Y")
+        assert r["plan"] == ["Explain Y"] and r["answer"] == "FINAL: 1 sections"
+
+
+def test_plan_items_are_trimmed_and_capped():
+    assert run_crew(env('[" Q1? ", "Q2?", "Q3?", "Q4?"]'), "T")["plan"] == ["Q1?", "Q2?", "Q3?"]
